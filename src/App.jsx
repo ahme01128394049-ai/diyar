@@ -2002,6 +2002,45 @@ images = images.filter(Boolean)
             التالي
           </button>
         </div>
+        {images.length > 1 && (
+  <div style={{
+    display: 'flex',
+    gap: '10px',
+    overflowX: 'auto',
+    padding: '12px 0',
+    justifyContent: 'center'
+  }}>
+    {images.map((img, index) => (
+      <button
+        key={index}
+        type="button"
+        onClick={() => setActiveImageIndex(index)}
+        style={{
+          padding: 0,
+          border: activeImageIndex === index
+            ? '3px solid #d5ad55'
+            : '2px solid #555',
+          borderRadius: '9px',
+          overflow: 'hidden',
+          cursor: 'pointer',
+          flexShrink: 0,
+          background: '#171613'
+        }}
+      >
+        <img
+          src={img}
+          alt={`صورة العقار ${index + 1}`}
+          style={{
+            width: '75px',
+            height: '65px',
+            objectFit: 'cover',
+            display: 'block'
+          }}
+        />
+      </button>
+    ))}
+  </div>
+)}
       </>
     )
   })()}
