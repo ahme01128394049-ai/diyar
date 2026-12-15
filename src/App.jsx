@@ -1,5 +1,7 @@
 
 import { useState, useEffect } from 'react'
+import { MapContainer, TileLayer, CircleMarker, useMapEvents } from 'react-leaflet'
+import 'leaflet/dist/leaflet.css'
 import './App.css'
 import { supabase } from './supabase'
 const governorates = [
@@ -116,6 +118,26 @@ const readImages = (files) => {
     )
   )
 }
+function LocationPicker({ position, onSelect }) {
+  useMapEvents({
+    click(e) {
+      onSelect([e.latlng.lat, e.latlng.lng])
+    }
+  })
+
+  return position ? (
+    <CircleMarker
+      center={position}
+      radius={9}
+      pathOptions={{
+        color: '#c9a24b',
+        fillColor: '#c9a24b',
+        fillOpacity: 0.9
+      }}
+    />
+  ) : null
+}
+
 function App() {
  const [user, setUser] = useState(null)
 const [uploadingAvatar, setUploadingAvatar] = useState(false)
@@ -243,6 +265,7 @@ const [newProperty, setNewProperty] = useState(() => {
   return JSON.parse(localStorage.getItem('diyarProperties')) || []
 })
 const [editingProperty, setEditingProperty] = useState(null)
+const [selectedCoordinates, setSelectedCoordinates] = useState(null)
 useEffect(() => {
   localStorage.setItem('diyarProperties', JSON.stringify(newProperty))
 }, [newProperty])
@@ -1113,6 +1136,8 @@ const images = previewImages.length
   title: data.get('title'),
   location: data.get('location'),
   district: data.get('district'),
+  latitude: selectedCoordinates?.[0] ?? editingProperty?.latitude ?? null,
+longitude: selectedCoordinates?.[1] ?? editingProperty?.longitude ?? null,
   area: Number(data.get('area')),
   rooms: Number(data.get('rooms')),
   price: data.get('price'),
@@ -1132,6 +1157,8 @@ if (editingProperty) {
       title: property.title,
       location: property.location,
       district: property.district,
+      latitude: property.latitude,
+longitude: property.longitude,
       price: property.price,
       area: property.area,
       rooms: property.rooms,
@@ -1171,6 +1198,8 @@ if (editingProperty) {
       title: property.title,
       location: property.location,
       district: property.district,
+      latitude: property.latitude,
+longitude: property.longitude,
       price: property.price,
       area: property.area,
       rooms: property.rooms,
@@ -1226,6 +1255,122 @@ if (editingProperty) {
   defaultValue={editingProperty?.district || ''}
   required
 />
+<div style={{
+  margin: '20px 0',
+  textAlign: 'right',
+  display: 'block',
+  width: '100%',
+  minHeight: '350px',
+  position: 'relative',
+  zIndex: 1
+}}>
+ 
+<div style={{
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  flexWrap: 'wrap',
+  gap: '10px'
+}}>
+  <h3 style={{ color: '#d5ad55' }}>
+    📍 حدد موقع العقار على الخريطة
+  </h3>
+
+  <button
+    type="button"
+    onClick={() => {
+      if (!navigator.geolocation) {
+        alert('المتصفح لا يدعم تحديد الموقع')
+        return
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setSelectedCoordinates([
+            position.coords.latitude,
+            position.coords.longitude
+          ])
+          alert('تم تحديد موقعك بنجاح ✓')
+        },
+       (error) => {
+  alert(
+    'خطأ تحديد الموقع: ' +
+    error.code +
+    '\n' +
+    error.message
+  )
+},
+        {
+  enableHighAccuracy: false,
+  timeout: 30000,
+  maximumAge: 60000
+}
+      )
+    }}
+    style={{
+      background: '#c9a24b',
+      color: '#17130b',
+      padding: '10px 15px',
+      border: 'none',
+      borderRadius: '8px',
+      cursor: 'pointer',
+      fontWeight: 'bold'
+    }}
+  >
+    📍 تحديد موقعي تلقائيًا
+  </button>
+</div>
+
+
+  <p style={{ color: '#ccc', fontSize: '14px' }}>
+    اضغط على مكان العقار في الخريطة لتحديد موقعه.
+  </p>
+
+  <MapContainer
+    center={
+      selectedCoordinates ||
+      (editingProperty?.latitude != null && editingProperty?.longitude != null
+        ? [
+            Number(editingProperty.latitude),
+            Number(editingProperty.longitude)
+          ]
+        : [26.8206, 30.8025])
+    }
+    zoom={
+      selectedCoordinates || editingProperty?.latitude != null ? 14 : 5
+    }
+    style={{
+      height: '300px',
+      width: '100%',
+      borderRadius: '12px',
+      border: '2px solid #c9a24b'
+    }}
+  >
+    <TileLayer
+      attribution='&copy; OpenStreetMap'
+      url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+    />
+
+    <LocationPicker
+      position={
+        selectedCoordinates ||
+        (editingProperty?.latitude != null && editingProperty?.longitude != null
+          ? [
+              Number(editingProperty.latitude),
+              Number(editingProperty.longitude)
+            ]
+          : null)
+      }
+      onSelect={setSelectedCoordinates}
+    />
+  </MapContainer>
+
+  {selectedCoordinates && (
+    <p style={{ color: '#d5ad55', fontSize: '13px' }}>
+      تم تحديد موقع العقار على الخريطة ✓
+    </p>
+  )}
+</div>
      <input
   name="area"
   type="number"
@@ -2131,6 +2276,47 @@ images = images.filter(Boolean)
 </button>
             <p>📍 المحافظة: {activeProperty.location}</p>
 <p>🏙️ المنطقة: {activeProperty.district || 'غير محددة'}</p>
+{activeProperty.latitude != null &&
+ activeProperty.longitude != null && (
+  <div style={{ margin: '18px 0', textAlign: 'right' }}>
+    <h3 style={{ color: '#d5ad55' }}>
+      📍 موقع العقار على الخريطة
+    </h3>
+
+    <MapContainer
+      center={[
+        Number(activeProperty.latitude),
+        Number(activeProperty.longitude)
+      ]}
+      zoom={15}
+      scrollWheelZoom={false}
+      style={{
+        height: '260px',
+        width: '100%',
+        borderRadius: '12px',
+        border: '1px solid #c9a24b'
+      }}
+    >
+      <TileLayer
+        attribution='&copy; OpenStreetMap'
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+      />
+
+      <CircleMarker
+        center={[
+          Number(activeProperty.latitude),
+          Number(activeProperty.longitude)
+        ]}
+        radius={9}
+        pathOptions={{
+          color: '#c9a24b',
+          fillColor: '#c9a24b',
+          fillOpacity: 0.9
+        }}
+      />
+    </MapContainer>
+  </div>
+)}
 <p>📱 واتساب: {activeProperty.whatsapp || 'غير متاح'}</p>
 
 <button
