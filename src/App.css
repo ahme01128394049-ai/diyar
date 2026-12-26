@@ -565,7 +565,6 @@ footer {
   }
 }
 
-
 .app {
   direction: rtl;
   text-align: right;
@@ -610,5 +609,1096 @@ footer {
 
   .nav-actions {
     justify-content: flex-start;
+  }
+}
+/* ===== تطوير واجهة ديار الرئيسية ===== */
+
+.hero-content-new {
+  width: min(900px, 92%);
+  margin: auto;
+  padding: 75px 20px;
+  text-align: center;
+  position: relative;
+  z-index: 2;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 22px;
+  border: 1px solid #c9a24b;
+  border-radius: 30px;
+  color: #d5ad55;
+  background: rgba(201,162,75,0.08);
+  font-weight: bold;
+  margin-bottom: 25px;
+}
+
+.hero-content-new h1 {
+  color: #fff;
+  font-size: clamp(36px, 6vw, 65px);
+  line-height: 1.5;
+  font-weight: 900;
+  margin-bottom: 18px;
+}
+
+.hero-content-new h1 span {
+  color: #d5ad55;
+}
+
+.hero-content-new > p {
+  color: #c5c1b7;
+  font-size: 17px;
+  line-height: 2;
+  max-width: 650px;
+  margin: 0 auto 30px;
+}
+
+.hero-search-new {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 720px;
+  margin: auto;
+  padding: 10px;
+  background: #fff;
+  border: 2px solid #c9a24b;
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.35);
+}
+
+.hero-search-new input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  padding: 14px;
+  font-size: 15px;
+  color: #222;
+  background: transparent;
+}
+
+.hero-search-icon {
+  color: #a98436;
+  font-size: 28px;
+  padding-right: 8px;
+}
+
+.hero-search-new button {
+  background: #c9a24b;
+  color: #171613;
+  border: none;
+  border-radius: 10px;
+  padding: 14px 25px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.hero-quick-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 25px;
+  color: #bbb;
+}
+
+.hero-quick-actions button {
+  background: #24221d;
+  color: #d5ad55;
+  border: 1px solid #766037;
+  border-radius: 25px;
+  padding: 9px 17px;
+  cursor: pointer;
+}
+
+.hero-quick-actions button:hover {
+  background: #c9a24b;
+  color: #171613;
+}
+
+.hero-slogan {
+  margin-top: 35px;
+  color: #d5ad55;
+  font-size: 15px;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+
+@media (max-width: 600px) {
+  .hero-content-new {
+    padding: 50px 12px;
+  }
+
+  .hero-search-new {
+    flex-wrap: wrap;
+  }
+
+  .hero-search-new input {
+    width: 75%;
+  }
+
+  .hero-search-new button {
+    width: 100%;
+  }
+
+  .hero-quick-actions {
+    gap: 8px;
+  }
+}
+
+/* ===== هوية DIYAR الجديدة ===== */
+
+/* خلفية الواجهة الرئيسية */
+.hero {
+  position: relative;
+  min-height: 590px;
+  padding: 65px 5% 45px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(10, 12, 17, .25),
+      rgba(10, 12, 17, .72) 48%,
+      rgba(10, 12, 17, .18)
+    ),
+    url('/diyar-hero.png') center center / cover no-repeat;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    0deg,
+    #10100f 0%,
+    transparent 24%,
+    transparent 75%,
+    rgba(10,10,10,.35) 100%
+  );
+  pointer-events: none;
+}
+
+.hero-content-new {
+  position: relative;
+  z-index: 2;
+  width: min(850px, 95%);
+  margin: auto;
+  padding: 30px 15px;
+  text-align: center;
+}
+
+.hero-badge {
+  background: rgba(15,15,15,.65);
+  border: 1px solid #e2bd68;
+  color: #f2ce7c;
+  border-radius: 40px;
+  padding: 10px 24px;
+  backdrop-filter: blur(10px);
+}
+
+.hero-content-new h1 {
+  font-size: clamp(38px, 6vw, 72px);
+  line-height: 1.35;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 4px 20px #000;
+  margin: 20px 0;
+}
+
+.hero-content-new h1 span {
+  color: #f1c76b;
+}
+
+.hero-content-new > p {
+  color: #fff;
+  font-size: clamp(15px, 2vw, 20px);
+  line-height: 2;
+  text-shadow: 0 2px 10px #000;
+  margin: 0 auto 28px;
+}
+
+/* مربع البحث */
+.hero-search-new {
+  width: min(760px, 100%);
+  min-height: 70px;
+  margin: auto;
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #fff;
+  border: 2px solid #e4bd68;
+  border-radius: 50px;
+  box-shadow: 0 12px 40px #0007;
+}
+
+.hero-search-new input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #222;
+  padding: 12px 18px;
+  font-size: 16px;
+}
+
+.hero-search-new button {
+  background: linear-gradient(135deg, #f3d184, #bd8b32);
+  color: #17130b;
+  border: 0;
+  border-radius: 40px;
+  padding: 14px 28px;
+  font-weight: 900;
+  white-space: nowrap;
+  transition: .25s;
+}
+
+.hero-search-new button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 18px #c99d45aa;
+}
+
+.hero-search-icon {
+  color: #a98436;
+}
+
+/* أزرار البيع والإيجار */
+.hero-quick-actions {
+  justify-content: center;
+  gap: 12px;
+  margin-top: 25px;
+  color: #fff;
+}
+
+.hero-quick-actions button {
+  background: rgba(20,20,20,.72);
+  color: #fff;
+  border: 1px solid rgba(230,195,120,.65);
+  border-radius: 35px;
+  padding: 11px 22px;
+  backdrop-filter: blur(8px);
+  transition: .25s;
+}
+
+.hero-quick-actions button:hover {
+  background: #d5ad55;
+  color: #17130b;
+}
+
+.hero-slogan {
+  color: #f1ca75;
+  text-shadow: 0 2px 10px #000;
+  font-size: 17px;
+  margin-top: 28px;
+}
+
+/* الهيدر */
+.navbar {
+  background: rgba(16,16,15,.94);
+  border-bottom: 1px solid rgba(213,173,85,.3);
+  backdrop-filter: blur(15px);
+  min-height: 78px;
+  padding: 12px 5%;
+}
+
+.navbar nav a {
+  color: #f2eee5;
+  transition: .2s;
+}
+
+.navbar nav a:hover {
+  color: #e5bd68;
+}
+
+.brand,
+.logo {
+  color: #e5bd68;
+}
+
+/* قسم المحافظات */
+.map-section {
+  background:
+    radial-gradient(ellipse at 15% 50%, #292318 0%, #10100f 55%);
+}
+
+.map-section .section-heading h2,
+.governorate-panel h3 {
+  color: #e5bd68;
+}
+
+.governorate-panel {
+  background: rgba(30,28,24,.75);
+  border: 1px solid #51432b;
+  border-radius: 22px;
+  padding: 25px;
+}
+
+.gov {
+  background: #211f1b;
+  color: #eee5d2;
+  border: 1px solid #51432b;
+  border-radius: 12px;
+  padding: 12px 18px;
+  transition: .2s;
+}
+
+.gov:hover,
+.gov.active {
+  background: linear-gradient(135deg, #f0cc78, #bd8b32);
+  color: #17130b;
+  border-color: #f0cc78;
+}
+
+/* الموبايل */
+@media (max-width: 700px) {
+  .hero {
+    min-height: 560px;
+    padding: 45px 12px;
+    background-position: 43% center;
+  }
+
+  .hero-content-new {
+    width: 100%;
+    padding: 25px 5px;
+  }
+
+  .hero-content-new h1 {
+    font-size: 39px;
+  }
+
+  .hero-content-new > p {
+    font-size: 15px;
+  }
+
+  .hero-search-new {
+    border-radius: 18px;
+    flex-wrap: wrap;
+    padding: 10px;
+  }
+
+  .hero-search-new input {
+    width: 75%;
+  }
+
+  .hero-search-new button {
+    width: 100%;
+    border-radius: 12px;
+  }
+
+  .hero-quick-actions {
+    gap: 8px;
+  }
+
+  .hero-quick-actions button {
+    padding: 9px 13px;
+    font-size: 13px;
+  }
+
+  .governorate-panel {
+    padding: 15px;
+  }
+}
+
+/* ===== DIYAR Modern Property Cards ===== */
+
+.property-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 25px;
+  width: 100%;
+  margin: 30px auto;
+  align-items: stretch;
+}
+
+.property-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(160deg, #29251e, #171613);
+  border: 1px solid rgba(213, 173, 85, 0.35);
+  border-radius: 20px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.28);
+  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+  text-align: right;
+  min-width: 0;
+}
+
+.property-card:hover {
+  transform: translateY(-7px);
+  border-color: #d5ad55;
+  box-shadow: 0 15px 35px rgba(213, 173, 85, 0.16);
+}
+
+.property-card > img {
+  display: block;
+  width: 100%;
+  height: 230px;
+  object-fit: cover;
+  transition: transform 0.45s ease;
+}
+
+.property-card:hover > img {
+  transform: scale(1.04);
+}
+
+.property-info {
+  padding: 20px;
+  color: #f5f0e5;
+}
+
+.property-info .property-type {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 30px;
+  background: rgba(213, 173, 85, 0.14);
+  border: 1px solid rgba(213, 173, 85, 0.45);
+  color: #e5bd68;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.property-info h3 {
+  color: #fff;
+  font-size: 20px;
+  line-height: 1.6;
+  margin: 15px 0 8px;
+}
+
+.property-info > p {
+  color: #bdb6a7;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.property-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 17px 0;
+}
+
+.property-details span {
+  flex: 1;
+  min-width: 90px;
+  text-align: center;
+  background: #302b22;
+  border: 1px solid #51452b;
+  border-radius: 10px;
+  padding: 11px 8px;
+  color: #e8d9b7;
+  font-size: 14px;
+}
+
+.property-price {
+  display: block;
+  color: #e5bd68;
+  font-size: 23px;
+  font-weight: 900;
+  margin: 15px 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(213, 173, 85, 0.25);
+}
+
+.property-info button,
+.property-info a {
+  transition: 0.25s ease;
+}
+
+.property-info button:hover,
+.property-info a:hover {
+  filter: brightness(1.12);
+}
+
+/* Tablet */
+@media (max-width: 1000px) {
+  .property-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 650px) {
+  .property-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 0 8px;
+  }
+
+  .property-card {
+    border-radius: 17px;
+  }
+
+  .property-card > img {
+    height: 220px;
+  }
+
+  .property-info {
+    padding: 17px;
+  }
+
+  .property-info h3 {
+    font-size: 19px;
+  }
+
+  .property-price {
+    font-size: 22px;
+  }
+}
+
+/* ===== DIYAR Property Details Premium Design ===== */
+
+.property-modal-overlay {
+  backdrop-filter: blur(9px);
+  background: rgba(5, 5, 5, 0.88) !important;
+  padding: 20px !important;
+}
+
+.property-modal-content {
+  background: linear-gradient(145deg, #24211b, #12110f) !important;
+  border: 1px solid #d5ad55 !important;
+  border-radius: 22px !important;
+  box-shadow: 0 25px 90px rgba(0, 0, 0, 0.8) !important;
+  max-width: 900px !important;
+  padding: 24px !important;
+}
+
+.property-modal-content h2,
+.property-modal-content h3 {
+  letter-spacing: 0.2px;
+}
+
+.property-modal-content h2 {
+  line-height: 1.7;
+}
+
+.property-modal-content p {
+  line-height: 1.9;
+}
+
+.property-modal-content img {
+  transition: transform 0.3s ease;
+}
+
+.property-modal-content button {
+  transition: 0.25s ease;
+}
+
+.property-modal-content button:hover {
+  filter: brightness(1.12);
+}
+
+.property-modal-content button:focus-visible {
+  outline: 2px solid #f1ca75;
+  outline-offset: 3px;
+}
+
+/* تحسين عرض النافذة على الموبايل */
+@media (max-width: 650px) {
+  .property-modal-overlay {
+    padding: 7px !important;
+    align-items: flex-start !important;
+  }
+
+  .property-modal-content {
+    padding: 13px !important;
+    border-radius: 15px !important;
+    max-height: 97vh !important;
+  }
+
+  .property-modal-content img {
+    max-width: 100%;
+  }
+}
+
+/* ===== DIYAR Premium Gallery ===== */
+
+.property-gallery {
+  border: 1px solid rgba(213, 173, 85, 0.45) !important;
+  border-radius: 18px !important;
+  padding: 14px !important;
+  background: linear-gradient(145deg, #201e19, #11100e) !important;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.3);
+}
+
+.property-gallery > img {
+  width: 100%;
+  height: 430px;
+  object-fit: cover;
+  border-radius: 13px;
+  display: block;
+}
+
+.property-gallery > div:nth-of-type(1) button {
+  background: #30291d;
+  color: #e5bd68;
+  border: 1px solid #b28a3e;
+  border-radius: 9px;
+  padding: 10px 22px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.25s;
+}
+
+.property-gallery > div:nth-of-type(1) button:hover {
+  background: #d5ad55;
+  color: #17130b;
+}
+
+.property-gallery > div:nth-of-type(2) {
+  justify-content: center !important;
+  gap: 12px !important;
+}
+
+.property-gallery > div:nth-of-type(2) button {
+  border-radius: 12px !important;
+  padding: 3px !important;
+  border: 2px solid #51452b !important;
+  transition: 0.25s;
+}
+
+.property-gallery > div:nth-of-type(2) button:hover {
+  border-color: #e5bd68 !important;
+  transform: translateY(-3px);
+}
+
+.property-gallery > div:nth-of-type(2) img {
+  width: 95px !important;
+  height: 72px !important;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+@media (max-width: 650px) {
+  .property-gallery {
+    padding: 8px !important;
+  }
+
+  .property-gallery > img {
+    height: 250px;
+  }
+
+  .property-gallery > div:nth-of-type(2) img {
+    width: 75px !important;
+    height: 60px !important;
+  }
+}
+
+/* DIYAR - Strong Gallery Styling */
+
+.property-gallery {
+  background: #15130f !important;
+  border: 1px solid #d5ad55 !important;
+  border-radius: 20px !important;
+  padding: 15px !important;
+  overflow: hidden;
+}
+
+.property-gallery > img {
+  width: 100% !important;
+  height: 440px !important;
+  object-fit: cover !important;
+  border-radius: 15px !important;
+  display: block !important;
+}
+
+.property-gallery > div:first-of-type {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 18px !important;
+  margin-top: 16px !important;
+}
+
+.property-gallery > div:first-of-type button {
+  background: linear-gradient(135deg, #e5bd68, #a77b24) !important;
+  color: #17130b !important;
+  border: 0 !important;
+  border-radius: 30px !important;
+  padding: 11px 30px !important;
+  font-size: 15px !important;
+  font-weight: 900 !important;
+  cursor: pointer !important;
+}
+
+.property-gallery > div:first-of-type span {
+  color: #e5bd68 !important;
+  font-size: 17px !important;
+  font-weight: bold !important;
+}
+
+.property-gallery > div:nth-of-type(2) {
+  display: flex !important;
+  justify-content: center !important;
+  gap: 12px !important;
+  margin-top: 18px !important;
+}
+
+.property-gallery > div:nth-of-type(2) button {
+  border: 2px solid #51452b !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  padding: 3px !important;
+  background: #211f1b !important;
+  cursor: pointer !important;
+}
+
+.property-gallery > div:nth-of-type(2) button:has(img) {
+  border-color: #d5ad55 !important;
+}
+
+.property-gallery > div:nth-of-type(2) img {
+  width: 100px !important;
+  height: 75px !important;
+  object-fit: cover !important;
+  border-radius: 8px !important;
+}
+
+@media (max-width: 650px) {
+  .property-gallery > img {
+    height: 260px !important;
+  }
+}
+/* تحسين نافذة تفاصيل العقار على الموبايل */
+@media (max-width: 600px) {
+  .property-modal-content {
+    width: 96% !important;
+    max-height: 94vh !important;
+    padding: 12px !important;
+    border-radius: 14px !important;
+  }
+
+  .property-gallery img {
+    max-width: 100%;
+  }
+
+  .property-modal-content h2 {
+    font-size: 21px !important;
+  }
+
+  .property-modal-content button {
+    max-width: 100%;
+  }
+}
+
+/* ===== DIYAR Premium Property Section Switcher ===== */
+
+.property-section-switcher {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  width: min(520px, 100%);
+  margin-bottom: 30px;
+}
+
+.property-section-switcher button {
+  min-height: 105px;
+  padding: 20px 12px;
+  border-radius: 18px;
+  border: 2px solid #80632f;
+  background: linear-gradient(145deg, #25231e, #141310);
+  color: #e5bd68;
+  font-size: 21px;
+  font-weight: 900;
+  box-shadow: 0 7px 20px #0006;
+  transition: all .25s ease;
+}
+
+.property-section-switcher button.active {
+  background: linear-gradient(135deg, #f1d38a, #c49a49);
+  color: #17130b;
+  border-color: #ffe3a0;
+  box-shadow: 0 8px 28px rgba(213,173,85,.3);
+  transform: translateY(-3px);
+}
+
+.property-section-switcher button:hover {
+  border-color: #f1d38a;
+  transform: translateY(-3px);
+}
+
+.property-section-switcher button:focus-visible {
+  outline: 3px solid #f1d38a;
+  outline-offset: 4px;
+}
+
+@media (max-width: 600px) {
+  .property-section-switcher {
+    gap: 10px;
+    width: 100%;
+  }
+
+  .property-section-switcher button {
+    min-height: 85px;
+    padding: 14px 6px;
+    font-size: 17px;
+    border-radius: 14px;
+  }
+}
+/* ===== تصميم فلاتر ديار الجديد ===== */
+/* ===== DIYAR FOOTER 2027 ===== */
+
+.diyar-footer {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  margin-top: 60px !important;
+  padding: 45px 20px 25px !important;
+  background: #171614 !important;
+  border-top: 2px solid #c9a24b !important;
+  border-radius: 18px 18px 0 0 !important;
+  text-align: center !important;
+  gap: 0 !important;
+}
+
+.diyar-footer .footer-brand {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  gap: 14px !important;
+}
+
+.diyar-footer .footer-brand strong {
+  display: block !important;
+  width: 100% !important;
+  color: #d5ad55 !important;
+  font-size: 34px !important;
+  font-weight: 900 !important;
+  line-height: 1.5 !important;
+}
+
+.diyar-footer .footer-brand strong span {
+  color: #ffffff !important;
+  font-size: 26px !important;
+}
+
+.diyar-footer .footer-brand p {
+  display: block !important;
+  width: 100% !important;
+  margin: 0 0 25px !important;
+  color: #d5ad55 !important;
+  font-size: 17px !important;
+  line-height: 1.8 !important;
+}
+
+.diyar-footer .footer-divider {
+  display: block !important;
+  width: 80% !important;
+  max-width: 400px !important;
+  height: 1px !important;
+  margin: 0 auto 25px !important;
+  background: #80652f !important;
+}
+
+.diyar-footer .footer-bottom {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  gap: 14px !important;
+  margin: 0 !important;
+}
+
+.diyar-footer .footer-bottom span {
+  display: block !important;
+  color: #c9c0ad !important;
+  font-size: 14px !important;
+}
+
+.diyar-footer .footer-bottom small {
+  display: block !important;
+  color: #d5ad55 !important;
+  font-size: 13px !important;
+}
+
+@media (max-width: 600px) {
+  .diyar-footer {
+    padding: 35px 15px 25px !important;
+  }
+
+  .diyar-footer .footer-brand strong {
+    font-size: 29px !important;
+  }
+}
+
+input:focus {
+  border-color: #d5ad55;
+  box-shadow: 0 0 0 2px rgba(213, 173, 85, 0.15);
+}
+
+@media (max-width: 600px) {
+  .filters {
+    gap: 7px;
+    padding: 10px;
+  }
+
+  .filters button {
+    flex: 1;
+    min-width: 65px;
+    padding: 10px 8px;
+    font-size: 13px;
+  }
+
+  .results-label {
+    font-size: 14px;
+  }
+}
+
+/* ===== تذييل ديار 2027 - تنسيق محسّن ===== */
+
+.diyar-footer {
+  width: 100%;
+  margin-top: 55px;
+  padding: 40px 25px 22px;
+  background: linear-gradient(145deg, #211f1b, #11100e);
+  border-top: 2px solid #c9a24b;
+  border-radius: 18px 18px 0 0;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.footer-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.footer-brand strong {
+  display: block;
+  color: #d5ad55;
+  font-size: 30px;
+  font-weight: 900;
+}
+
+.footer-brand strong span {
+  color: #fff;
+  font-size: 23px;
+}
+
+.footer-brand p {
+  color: #c9c0ad;
+  margin: 0 0 18px;
+  font-size: 16px;
+}
+
+.footer-divider {
+  width: 75%;
+  max-width: 350px;
+  height: 1px;
+  margin: 0 auto 22px;
+  background: linear-gradient(90deg, transparent, #c9a24b, transparent);
+}
+
+.footer-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+  max-width: 900px;
+  margin: auto;
+  color: #aaa;
+  font-size: 13px;
+}
+
+.footer-bottom small {
+  color: #d5ad55;
+}
+
+@media (max-width: 600px) {
+  .diyar-footer {
+    padding: 30px 15px 20px;
+  }
+
+  .footer-bottom {
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+/* ===== DIYAR FILTERS DESIGN ===== */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  padding: 22px;
+  margin: 20px 0;
+  background: linear-gradient(145deg, #211f1b, #151412);
+  border: 1px solid rgba(201, 162, 75, 0.35);
+  border-radius: 18px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.18);
+  box-sizing: border-box;
+}
+
+.filters button {
+  min-height: 42px;
+  padding: 10px 18px;
+  border: 1px solid #80652f;
+  border-radius: 10px;
+  background: #29251e;
+  color: #eee5d2;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.filters button:hover,
+.filters button.active {
+  background: linear-gradient(135deg, #d5ad55, #a98232);
+  color: #171614;
+  border-color: #e5c477;
+}
+
+.filters input,
+.filters select {
+  min-height: 42px;
+  padding: 10px 13px;
+  border: 1px solid #80652f;
+  border-radius: 10px;
+  background: #211f1b;
+  color: #fff;
+  box-sizing: border-box;
+}
+
+.results-label {
+  color: #d5ad55;
+  font-weight: 800;
+  margin: 15px 0;
+}
+
+@media (max-width: 600px) {
+  .filters {
+    gap: 9px;
+    padding: 14px 10px;
+  }
+
+  .filters button {
+    flex: 1 1 auto;
+    min-width: 75px;
+    padding: 10px 8px;
+    font-size: 13px;
+  }
+
+  .filters input,
+  .filters select {
+    width: 100%;
   }
 }
