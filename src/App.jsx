@@ -302,12 +302,13 @@ const availableVillages = citiesData.filter(
     String(city.center_gov_id) === String(selectedCenter?.id) &&
     String(city.governorate_id) === String(selectedGovernorate?.id)
 )
-useEffect(() => {
-  if (!editingProperty) {
-    setFormCenter('')
-    setFormVillage('')
-  }
-}, [formLocation])
+const handleFormLocationChange = (value) => {
+  setFormLocation(value)
+  setFormCenter('')
+  setFormVillage('')
+  setFormDistrict('')
+  setFormAddress('')
+}
 
 const fillAddressFromCoordinates = async (latitude, longitude) => {
   try {
@@ -315,60 +316,132 @@ const fillAddressFromCoordinates = async (latitude, longitude) => {
       `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&accept-language=ar&addressdetails=1`
     )
 
-    if (!response.ok) {
-      throw new Error('تعذر الحصول على العنوان')
-    }
+    if (!response.ok) throw new Error('تعذر الحصول على العنوان')
 
     const result = await response.json()
     const address = result.address || {}
 
-    const rawGovernorate =
-      address.state || address.state_district || ''
+    const normalize = (value) =>
+      String(value || '')
+        .replace(/[\u064B-\u065F\u0670]/g, '')
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ى/g, 'ي')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase()
 
     const governorateAliases = {
-      'Giza': 'الجيزة',
-      'Cairo': 'القاهرة',
-      'Alexandria': 'الإسكندرية',
-      'Qalyubia': 'القليوبية',
-      'Dakahlia': 'الدقهلية',
-      'Sharqia': 'الشرقية',
-      'Gharbia': 'الغربية',
-      'Monufia': 'المنوفية',
-      'Beheira': 'البحيرة',
-      'Faiyum': 'الفيوم',
-      'Beni Suef': 'بني سويف',
-      'Minya': 'المنيا',
-      'Asyut': 'أسيوط',
-      'Sohag': 'سوهاج',
-      'Qena': 'قنا',
-      'Luxor': 'الأقصر',
-      'Aswan': 'أسوان',
-      'Matrouh': 'مطروح',
-      'Red Sea': 'البحر الأحمر',
-      'New Valley': 'الوادي الجديد',
-      'North Sinai': 'شمال سيناء',
-      'South Sinai': 'جنوب سيناء',
-      'Damietta': 'دمياط',
-      'Port Said': 'بورسعيد',
-      'Ismailia': 'الإسماعيلية',
-      'Suez': 'السويس',
-      'Kafr El Sheikh': 'كفر الشيخ'
+      'giza': 'الجيزة',
+      'cairo': 'القاهرة',
+      'alexandria': 'الإسكندرية',
+      'qalyubia': 'القليوبية',
+      'dakahlia': 'الدقهلية',
+      'sharqia': 'الشرقية',
+      'gharbia': 'الغربية',
+      'monufia': 'المنوفية',
+      'beheira': 'البحيرة',
+      'faiyum': 'الفيوم',
+      'beni suef': 'بني سويف',
+      'minya': 'المنيا',
+      'asyut': 'أسيوط',
+      'sohag': 'سوهاج',
+      'qena': 'قنا',
+      'luxor': 'الأقصر',
+      'aswan': 'أسوان',
+      'matrouh': 'مطروح',
+      'red sea': 'البحر الأحمر',
+      'new valley': 'الوادي الجديد',
+      'north sinai': 'شمال سيناء',
+      'south sinai': 'جنوب سيناء',
+      'damietta': 'دمياط',
+      'port said': 'بورسعيد',
+      'ismailia': 'الإسماعيلية',
+      'suez': 'السويس',
+      'kafr el sheikh': 'كفر الشيخ'
     }
+
+    const rawGovernorate =
+      address.state || address.state_district || ''
 
     const cleanedGovernorate = rawGovernorate
       .replace('محافظة ', '')
       .trim()
 
-    const matchedGovernorate =
-      governorates.find(g =>
-        cleanedGovernorate.includes(g) ||
-        g.includes(cleanedGovernorate)
-      ) ||
+    const governorateName =
       governorateAliases[cleanedGovernorate] ||
+      governorates.find(g =>
+        normalize(g) === normalize(cleanedGovernorate)
+      ) ||
       ''
 
-    if (matchedGovernorate) {
-      setFormLocation(matchedGovernorate)
+    const matchedGov = governoratesData.find(g =>
+      normalize(g.name_ar) === normalize(governorateName) ||
+      (g.name_ar === 'الاسكندرية' && governorateName === 'الإسكندرية')
+    )
+
+    if (matchedGov) {
+      setFormLocation(matchedGov.name_ar === 'الاسكندرية'
+        ? 'الإسكندرية'
+        : matchedGov.name_ar)
+
+      const locationParts = [
+        address.county,
+        address.municipality,
+        address.city,
+        address.town,
+        address.village,
+        address.suburb,
+        address.neighbourhood
+      ].filter(Boolean)
+
+      const matchedCenter = centersData.find(center => {
+        if (String(center.governorate_id) !== String(matchedGov.id)) {
+          return false
+        }
+
+        const centerName = normalize(center.name_ar)
+          .replace(/^(مركز|قسم|مدينة)\s*/, '')
+
+        return locationParts.some(part => {
+          const partName = normalize(part)
+            .replace(/^(مركز|قسم|مدينة)\s*/, '')
+
+          return partName === centerName ||
+            partName.includes(centerName) ||
+            centerName.includes(partName)
+        })
+      })
+
+      if (matchedCenter) {
+        setFormCenter(String(matchedCenter.id))
+
+        const villageNames = [
+          address.village,
+          address.hamlet,
+          address.suburb,
+          address.neighbourhood,
+          address.town,
+          address.city
+        ].filter(Boolean)
+
+        const matchedVillage = citiesData.find(city => {
+          if (
+            String(city.center_gov_id) !== String(matchedCenter.id) ||
+            String(city.governorate_id) !== String(matchedGov.id)
+          ) {
+            return false
+          }
+
+          return villageNames.some(name =>
+            normalize(city.name_ar) === normalize(name)
+          )
+        })
+
+        setFormVillage(matchedVillage ? matchedVillage.name_ar : '')
+      } else {
+        setFormCenter('')
+        setFormVillage('')
+      }
     }
 
     const city =
@@ -381,9 +454,7 @@ const fillAddressFromCoordinates = async (latitude, longitude) => {
       address.neighbourhood ||
       ''
 
-    if (city) {
-      setFormDistrict(city)
-    }
+    if (city) setFormDistrict(city)
 
     const detailedAddress = [
       address.road,
@@ -393,9 +464,7 @@ const fillAddressFromCoordinates = async (latitude, longitude) => {
       address.suburb
     ].filter(Boolean).join('، ')
 
-    if (detailedAddress) {
-      setFormAddress(detailedAddress)
-    }
+    if (detailedAddress) setFormAddress(detailedAddress)
 
   } catch (error) {
     console.error('خطأ استخراج العنوان:', error)
@@ -1897,24 +1966,23 @@ rooms: property.rooms,
   ...prev
 ])
 }
-            setShowAddForm(false)
+      setShowAddForm(false)
       setPreviewImages([])
       e.currentTarget.reset()
 
-} finally {
-  isSubmittingRef.current = false
-  setIsSubmitting(false)
-}
+    } catch (error) {
+      console.error('خطأ أثناء حفظ الإعلان:', error)
+      alert('حدث خطأ أثناء حفظ الإعلان: ' + error.message)
+
+    } finally {
+      isSubmittingRef.current = false
+      setIsSubmitting(false)
+    }
     }}>
 <select
   name="location"
   value={formLocation}
-  onChange={(e) => {
-  setFormLocation(e.target.value)
-  setFormCenter('')
-  setFormVillage('')
-  setFormDistrict('')
-}}
+  onChange={(e) => handleFormLocationChange(e.target.value)}
   required
 >
   <option value="">اختر المحافظة</option>
@@ -1928,16 +1996,17 @@ rooms: property.rooms,
 <select
   name="center"
   value={formCenter}
- onChange={(e) => {
-  setFormCenter(e.target.value)
-  setFormVillage('')
-  setFormDistrict('')
-}}
+  onChange={(e) => {
+    setFormCenter(e.target.value)
+    setFormVillage('')
+    setFormDistrict('')
+    setFormAddress('')
+  }}
   required
 >
-  <option value="">اختر المركز أو القسم</option>
+  <option value="">اختر المركز</option>
   {availableCenters.map(center => (
-    <option key={center.id} value={center.id}>
+    <option key={center.id} value={String(center.id)}>
       {center.name_ar}
     </option>
   ))}
@@ -2064,9 +2133,9 @@ rooms: property.rooms,
     }}
   >
     <TileLayer
-      attribution='&copy; OpenStreetMap'
-      url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-    />
+  attribution='Tiles &copy; Esri'
+  url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+/>
 
     <LocationPicker
       position={
@@ -3513,10 +3582,10 @@ boxShadow: '0 6px 20px rgba(0,0,0,0.25)'
           width: '100%'
         }}
       >
-        <TileLayer
-          attribution='&copy; OpenStreetMap'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
+       <TileLayer
+  attribution='Tiles &copy; Esri'
+  url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+/>
 
         <CircleMarker
           center={[
