@@ -347,7 +347,7 @@ footer {
   margin-top: 12px;
   color: white;
 }
-.add-form input {
+.add-form input:not([type="file"]) {
   display: block;
   width: 100%;
   box-sizing: border-box;
@@ -358,6 +358,17 @@ footer {
   border: 1px solid #c9a24b;
   border-radius: 8px;
   font-size: 16px;
+}
+
+.add-form input[type="file"] {
+  display: block;
+  width: 100%;
+  padding: 10px 0;
+  margin-top: 12px;
+  color: white;
+  background: transparent;
+  border: none;
+  cursor: pointer;
 }
 
 .add-form input::placeholder {
