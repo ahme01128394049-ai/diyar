@@ -2304,33 +2304,33 @@ video_url: property.video_url
   <option value="30">مميز لمدة 30 يومًا</option>
 </select>
 
-      <label className="upload-label">
-  📸 أضف صور العقار
- <input
-  name="images"
-  type="file"
-  accept="image/*"
-  multiple
-  onChange={async (e) => {
-  const files = Array.from(e.target.files || [])
-  if (!files.length) return
+    <label className="upload-label">
+  📸 إضافة صور العقار
+  <input
+    name="images"
+    type="file"
+    accept="image/*"
+    multiple
+    onChange={async (e) => {
+      const files = Array.from(e.target.files || [])
+      if (!files.length) return
 
-  const remaining = 1000 - previewImages.length
+      const remaining = 1000 - previewImages.length
 
-  if (remaining <= 0) {
-    alert('وصلت للحد الأقصى وهو 1000 صورة')
-    e.target.value = ''
-    return
-  }
+      if (remaining <= 0) {
+        alert('وصلت للحد الأقصى وهو 1000 صورة')
+        e.target.value = ''
+        return
+      }
 
-  const selectedFiles = files.slice(0, remaining)
-  const images = await readImages(selectedFiles)
+      const selectedFiles = files.slice(0, remaining)
+      const images = await readImages(selectedFiles)
 
-  setPreviewImages(prev => [...prev, ...images])
+      setPreviewImages(prev => [...prev, ...images])
 
-  e.target.value = ''
-}}
-/>
+      e.target.value = ''
+    }}
+  />
 </label>
 {previewImages.length > 0 && (
   <div style={{
