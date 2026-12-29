@@ -2312,12 +2312,24 @@ video_url: property.video_url
   accept="image/*"
   multiple
   onChange={async (e) => {
-    const files = Array.from(e.target.files || [])
-    if (!files.length) return
+  const files = Array.from(e.target.files || [])
+  if (!files.length) return
 
-    const images = await readImages(files)
-    setPreviewImages(images)
-  }}
+  const remaining = 1000 - previewImages.length
+
+  if (remaining <= 0) {
+    alert('وصلت للحد الأقصى وهو 1000 صورة')
+    e.target.value = ''
+    return
+  }
+
+  const selectedFiles = files.slice(0, remaining)
+  const images = await readImages(selectedFiles)
+
+  setPreviewImages(prev => [...prev, ...images])
+
+  e.target.value = ''
+}}
 />
 </label>
 {previewImages.length > 0 && (
