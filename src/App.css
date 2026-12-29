@@ -1702,3 +1702,440 @@ input:focus {
     width: 100%;
   }
 }
+/* ضبط حجم خريطة مصر */
+.map-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 30px;
+  width: 100%;
+}
+
+.egypt-map {
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.egypt-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 480px;
+  margin: 0 auto;
+}
+
+.egypt-map span {
+  display: block;
+  margin-top: 12px;
+  color: #d5ad55;
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  .map-layout {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .egypt-map {
+    max-width: 260px;
+  }
+
+  .egypt-map svg {
+    max-height: 360px;
+  }
+}
+/* ===== DIYAR PREMIUM STATISTICS ===== */
+
+.diyar-stats {
+  position: relative;
+  padding: 45px 5%;
+  background:
+    radial-gradient(ellipse at center, #292319 0%, #171613 55%, #10100f 100%);
+  border-bottom: 1px solid rgba(213, 173, 85, 0.25);
+  text-align: center;
+}
+
+.diyar-stats h2 {
+  color: #e5bd68;
+  font-size: 30px;
+  font-weight: 900;
+  margin-bottom: 30px;
+}
+
+.diyar-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 18px;
+  max-width: 1250px;
+  margin: auto;
+}
+
+.diyar-stat-card {
+  padding: 25px 12px;
+  background: linear-gradient(145deg, #29251e, #171613);
+  border: 1px solid rgba(213, 173, 85, 0.4);
+  border-radius: 18px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+  transition: transform .25s ease, border-color .25s ease,
+              box-shadow .25s ease;
+}
+
+.diyar-stat-card:hover {
+  transform: translateY(-6px);
+  border-color: #e5bd68;
+  box-shadow: 0 12px 30px rgba(213, 173, 85, 0.15);
+}
+
+.diyar-stat-icon {
+  font-size: 32px;
+  margin-bottom: 10px;
+}
+
+.diyar-stat-value {
+  color: #f1ca75;
+  font-size: 30px;
+  font-weight: 900;
+  margin-bottom: 8px;
+}
+
+.diyar-stat-title {
+  color: #e8e0d0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .diyar-stats-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 550px) {
+  .diyar-stats {
+    padding: 30px 15px;
+  }
+
+  .diyar-stats h2 {
+    font-size: 24px;
+  }
+
+  .diyar-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .diyar-stat-card {
+    padding: 20px 8px;
+  }
+
+  .diyar-stat-value {
+    font-size: 25px;
+  }
+
+  .diyar-stat-title {
+    font-size: 12px;
+  }
+}
+/* ===== DIYAR NEW PREMIUM HEADER ===== */
+
+.navbar {
+  position: relative;
+  z-index: 100;
+  width: 100%;
+  min-height: 90px;
+  padding: 16px 4%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  background: linear-gradient(110deg, #11110f, #211d15, #11110f);
+  border-bottom: 1px solid rgba(213, 173, 85, .5);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .3);
+  backdrop-filter: blur(15px);
+}
+
+.navbar .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  text-decoration: none;
+  color: #e5bd68;
+}
+
+.navbar .brand-icon {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #f3d58d, #b88b35);
+  color: #17130b;
+  font-size: 29px;
+  font-weight: 900;
+  box-shadow: 0 4px 18px rgba(213, 173, 85, .25);
+}
+
+.navbar .brand strong {
+  display: block;
+  font-size: 25px;
+  font-weight: 900;
+  line-height: 1.3;
+}
+
+.navbar .brand small {
+  display: block;
+  color: #bda36c;
+  font-size: 11px;
+  letter-spacing: 3px;
+}
+
+.navbar nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 25px;
+  flex: 1;
+}
+
+.navbar nav a {
+  position: relative;
+  padding: 9px 2px;
+  color: #eee7d9;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: .25s ease;
+}
+
+.navbar nav a:hover {
+  color: #f1ca75;
+}
+
+.navbar nav a::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 0;
+  height: 2px;
+  background: #d5ad55;
+  transition: width .25s ease;
+}
+
+.navbar nav a:hover::after {
+  width: 100%;
+}
+
+.navbar .nav-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.navbar .nav-actions > div {
+  display: flex;
+  align-items: center;
+  gap: 9px !important;
+  direction: rtl;
+}
+
+.navbar .nav-actions img {
+  width: 42px !important;
+  height: 42px !important;
+  border: 2px solid #d5ad55;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.navbar .nav-actions span {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #f0e5cd;
+  font-size: 13px;
+}
+
+.navbar .add-button {
+  padding: 10px 15px;
+  border: 1px solid rgba(255, 226, 157, .4);
+  border-radius: 11px;
+  background: linear-gradient(135deg, #f0d18a, #bd8b32);
+  color: #17130b;
+  font-size: 13px;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .2);
+  transition: .25s ease;
+}
+
+.navbar .add-button:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.1);
+  box-shadow: 0 7px 18px rgba(213, 173, 85, .2);
+}
+
+/* الشاشات المتوسطة */
+@media (max-width: 1100px) {
+  .navbar {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .navbar nav {
+    order: 3;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+  }
+
+  .navbar .nav-actions {
+    justify-content: center;
+  }
+}
+
+/* الموبايل */
+@media (max-width: 650px) {
+  .navbar {
+    padding: 14px 12px;
+    gap: 14px;
+  }
+
+  .navbar .brand {
+    margin: 0;
+  }
+
+  .navbar .brand-icon {
+    width: 42px;
+    height: 42px;
+    font-size: 25px;
+  }
+
+  .navbar .brand strong {
+    font-size: 22px;
+  }
+
+  .navbar nav {
+    order: 3;
+    width: 100%;
+    gap: 10px 18px;
+    justify-content: center;
+  }
+
+  .navbar nav a {
+    font-size: 13px;
+  }
+
+  .navbar .nav-actions {
+    width: 100%;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .navbar .nav-actions > div {
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .navbar .nav-actions span {
+    max-width: 180px;
+  }
+
+  .navbar .add-button {
+    padding: 9px 11px;
+    font-size: 12px;
+  }
+}
+/* ===== DIYAR HEADER FINAL ALIGNMENT ===== */
+
+.navbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  min-height: 85px;
+  padding: 12px 3%;
+}
+
+.navbar .brand {
+  flex-shrink: 0;
+}
+
+.navbar nav {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  gap: 18px;
+  flex-wrap: nowrap;
+}
+
+.navbar .nav-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+.navbar .nav-actions > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px !important;
+}
+
+.navbar .add-button {
+  padding: 9px 12px;
+  font-size: 12px;
+}
+
+@media (max-width: 1100px) {
+  .navbar {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .navbar nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .navbar .nav-actions {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 650px) {
+  .navbar {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .navbar nav {
+    order: 2;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+  }
+
+  .navbar .nav-actions {
+    order: 3;
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .navbar .nav-actions > div {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}

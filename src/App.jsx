@@ -1,9 +1,11 @@
-
+﻿
 import { useState, useEffect, useRef } from 'react'
-import { MapContainer, TileLayer, CircleMarker, useMapEvents } from 'react-leaflet'
+import { MapContainer, TileLayer, CircleMarker, Marker, useMapEvents } from 'react-leaflet'
+import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import './App.css'
-import { supabase } from './supabase'
+import { supabase, supabaseUrl, supabaseKey } from './supabase'
+import * as tus from 'tus-js-client'
 import governoratesData from '../data/governorates.json'
 import centersData from '../data/center_govs.json'
 import citiesData from '../data/city_centers.json'
@@ -83,7 +85,36 @@ const readImages = (files) => {
     )
   )
 }
+const uploadPropertyImages = async (files, userId) => {
+  const uploads = Array.from(files).map(async (file) => {
+    const safeName = (file.name || 'image.jpg')
+      .replace(/[^a-zA-Z0-9._-]/g, '-')
 
+    const filePath = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2)}-${safeName}`
+
+    const { error } = await supabase.storage
+      .from('property-images')
+      .upload(filePath, file, {
+        contentType: file.type || 'image/jpeg',
+        cacheControl: '31536000',
+        upsert: false
+      })
+
+    if (error) throw error
+
+    const { data } = supabase.storage
+      .from('property-images')
+      .getPublicUrl(filePath)
+
+    return data.publicUrl
+  })
+
+  return Promise.all(uploads)
+}
+const dataUrlToBlob = async (dataUrl) => {
+  const response = await fetch(dataUrl)
+  return response.blob()
+}
 const readLocalArray = (key) => {
   try {
     const value = JSON.parse(localStorage.getItem(key) || '[]')
@@ -174,6 +205,7 @@ const [maxPrice, setMaxPrice] = useState('')
 const [minArea, setMinArea] = useState('')
 const [maxArea, setMaxArea] = useState('')
 const [sortOrder, setSortOrder] = useState('default')
+const [showPropertiesMap, setShowPropertiesMap] = useState(false)
 const [favorites, setFavorites] = useState(() => {
   return readLocalArray('diyarFavorites')
 })
@@ -270,6 +302,9 @@ const [userRating, setUserRating] = useState(0)
 const [loadingReviews, setLoadingReviews] = useState(false)
   const [activeImageIndex, setActiveImageIndex] = useState(0)
   const [previewImages, setPreviewImages] = useState([])
+  const [selectedVideo, setSelectedVideo] = useState(null)
+  const [videoUploadProgress, setVideoUploadProgress] = useState(0)
+const [removeExistingVideo, setRemoveExistingVideo] = useState(false)
 const [showAddForm, setShowAddForm] = useState(false)
 
 const [newProperty, setNewProperty] = useState(() => {
@@ -290,7 +325,8 @@ const selectedGovernorate = governoratesData.find(
 )
 
 const availableCenters = centersData.filter(
-  (center) => center.governorate_id === selectedGovernorate?.id
+  (center) =>
+    String(center.governorate_id) === String(selectedGovernorate?.id)
 )
 
 const selectedCenter = centersData.find(
@@ -321,14 +357,15 @@ const fillAddressFromCoordinates = async (latitude, longitude) => {
     const result = await response.json()
     const address = result.address || {}
 
-    const normalize = (value) =>
-      String(value || '')
-        .replace(/[\u064B-\u065F\u0670]/g, '')
-        .replace(/[أإآ]/g, 'ا')
-        .replace(/ى/g, 'ي')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .toLowerCase()
+  const normalize = (value) =>
+  String(value || '')
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/\u00A0/g, ' ')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
 
     const governorateAliases = {
       'giza': 'الجيزة',
@@ -368,16 +405,15 @@ const fillAddressFromCoordinates = async (latitude, longitude) => {
       .trim()
 
     const governorateName =
-      governorateAliases[cleanedGovernorate] ||
-      governorates.find(g =>
-        normalize(g) === normalize(cleanedGovernorate)
-      ) ||
-      ''
+  governorateAliases[cleanedGovernorate] ||
+  governorates.find(g =>
+    normalize(g) === normalize(cleanedGovernorate)
+  ) ||
+  cleanedGovernorate
 
-    const matchedGov = governoratesData.find(g =>
-      normalize(g.name_ar) === normalize(governorateName) ||
-      (g.name_ar === 'الاسكندرية' && governorateName === 'الإسكندرية')
-    )
+const matchedGov = governoratesData.find(g =>
+  normalize(g.name_ar) === normalize(governorateName)
+)
 
     if (matchedGov) {
       setFormLocation(matchedGov.name_ar === 'الاسكندرية'
@@ -402,14 +438,12 @@ const fillAddressFromCoordinates = async (latitude, longitude) => {
         const centerName = normalize(center.name_ar)
           .replace(/^(مركز|قسم|مدينة)\s*/, '')
 
-        return locationParts.some(part => {
-          const partName = normalize(part)
-            .replace(/^(مركز|قسم|مدينة)\s*/, '')
+       return locationParts.some(part => {
+  const partName = normalize(part)
+    .replace(/^(مركز|قسم|مدينة)\s*/, '')
 
-          return partName === centerName ||
-            partName.includes(centerName) ||
-            centerName.includes(partName)
-        })
+  return partName.length > 2 && partName === centerName
+})
       })
 
       if (matchedCenter) {
@@ -432,9 +466,15 @@ const fillAddressFromCoordinates = async (latitude, longitude) => {
             return false
           }
 
-          return villageNames.some(name =>
-            normalize(city.name_ar) === normalize(name)
-          )
+          const villageName = normalize(city.name_ar)
+  .replace(/^(قرية|عزبة|نجع|كفر)\s*/, '')
+
+return villageNames.some(name => {
+  const addressName = normalize(name)
+    .replace(/^(قرية|عزبة|نجع|كفر)\s*/, '')
+
+  return addressName.length > 2 && villageName === addressName
+})
         })
 
         setFormVillage(matchedVillage ? matchedVillage.name_ar : '')
@@ -557,7 +597,7 @@ useEffect(() => {
           } catch {
             imgs = []
           }
-
+          console.log('إحداثيات الإعلان قبل الحفظ:', selectedCoordinates)
           const property = {
             ...record,
             image: imgs[0] || '',
@@ -667,6 +707,24 @@ const editProperty = (property) => {
 
   setActiveProperty(null)
   setEditingProperty(property)
+
+let existingImages = []
+
+try {
+  existingImages = Array.isArray(property.images)
+    ? property.images
+    : JSON.parse(property.images || '[]')
+} catch {
+  existingImages = property.image ? [property.image] : []
+}
+
+if (!existingImages.length && property.image) {
+  existingImages = [property.image]
+}
+
+setPreviewImages(existingImages.filter(Boolean))
+  setSelectedVideo(null)
+setRemoveExistingVideo(false)
   setFormPropertyType(property.property_type || 'عقار')
   setFormLocation(property.location || '')
 const propertyCenter = centersData.find(center =>
@@ -902,7 +960,14 @@ const sortedProperties = [...filtered].sort((a, b) => {
 
   return 0
 })
-
+const mapProperties = sortedProperties.filter(p =>
+  p.latitude !== null &&
+  p.latitude !== undefined &&
+  p.longitude !== null &&
+  p.longitude !== undefined &&
+  Number.isFinite(Number(p.latitude)) &&
+  Number.isFinite(Number(p.longitude))
+)
 const totalProperties = allProperties.length
 
 const saleProperties = allProperties.filter(
@@ -933,50 +998,6 @@ useEffect(() => {
 }, [activeProperty])
   return (
     <div className="app" dir="rtl">
-      <div style={{
-  padding: '25px 5%',
-  background: '#171613',
-  borderBottom: '1px solid #c49a49',
-  textAlign: 'center'
-}}>
-  <h2 style={{ color: '#d5ad55', marginBottom: '20px' }}>
-    إحصائيات ديار
-  </h2>
-
-  <div style={{
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-    gap: '15px'
-  }}>
-    {[
-      { title: 'إجمالي الإعلانات', value: totalProperties, icon: '🏘️' },
-      { title: 'إعلانات للبيع', value: saleProperties, icon: '🏠' },
-      { title: 'إعلانات للإيجار', value: rentProperties, icon: '🔑' },
-      { title: 'الإعلانات المتاحة', value: availableProperties, icon: '✅' },
-      { title: 'إجمالي المشاهدات', value: totalViews, icon: '👁️' }
-    ].map((item, index) => (
-      <div key={index} style={{
-        background: '#24221d',
-        border: '1px solid #8f7135',
-        borderRadius: '12px',
-        padding: '18px 10px'
-      }}>
-        <div style={{ fontSize: '25px' }}>{item.icon}</div>
-        <div style={{
-          color: '#d5ad55',
-          fontSize: '25px',
-          fontWeight: 'bold',
-          margin: '8px 0'
-        }}>
-          {item.value.toLocaleString('ar-EG')}
-        </div>
-        <div style={{ color: '#fff', fontSize: '14px' }}>
-          {item.title}
-        </div>
-      </div>
-    ))}
-  </div>
-</div>
     {user && (
   <div style={{
     display: 'flex',
@@ -987,18 +1008,7 @@ useEffect(() => {
   }}>
    
 <>
-  <img
-    src={user.user_metadata?.avatar_url || 'https://ui-avatars.com/api/?name=User&background=D4AF37&color=000'}
-    alt="الصورة الشخصية"
-    onClick={() => setShowAvatar(true)}
-    style={{
-      width: '38px',
-      height: '38px',
-      borderRadius: '50%',
-      objectFit: 'cover',
-      cursor: 'pointer'
-    }}
-  />
+
 
   <input
     id="avatar-upload"
@@ -1418,7 +1428,29 @@ useEffect(() => {
   الرئيسية
 </a>
           <a href="#map">المحافظات</a>
-          <a href="#properties">العقارات</a>
+         <a
+  href="#properties"
+  onClick={() => {
+    setPropertySection('عقار')
+    setShowMyProperties(false)
+    setShowFavorites(false)
+  }}
+>
+  العقارات
+</a>
+
+<a
+  href="#properties"
+  onClick={() => {
+    setPropertySection('أرض')
+    setShowMyProperties(false)
+    setShowFavorites(false)
+    setPurpose('الكل')
+    setStatusFilter('الكل')
+  }}
+>
+  🌳 الأراضي
+</a>
           {user && (
   <a
     href="#properties"
@@ -1448,16 +1480,18 @@ useEffect(() => {
     alignItems: 'center',
     gap: '10px'
   }}>
-    <img
-      src={user.user_metadata?.avatar_url || 'https://ui-avatars.com/api/?name=User&background=D4AF37&color=000'}
-      alt="الصورة الشخصية"
-      style={{
-        width: '38px',
-        height: '38px',
-        borderRadius: '50%',
-        objectFit: 'cover'
-      }}
-    />
+ <img
+  src={user.user_metadata?.avatar_url || 'https://ui-avatars.com/api/?name=User&background=D4AF37&color=000'}
+  alt="الصورة الشخصية"
+  onClick={() => setShowAvatar(true)}
+  style={{
+    width: '38px',
+    height: '38px',
+    borderRadius: '50%',
+    objectFit: 'cover',
+    cursor: 'pointer'
+  }}
+/>
 
     <span style={{ fontWeight: 'bold' }}>
       {user.user_metadata?.full_name || user.email}
@@ -1508,6 +1542,27 @@ setShowAddForm(true)
 </button>
 </div>
 </header>
+<div className="diyar-stats">
+  <h2>إحصائيات ديار</h2>
+
+  <div className="diyar-stats-grid">
+    {[
+      { title: 'إجمالي الإعلانات', value: totalProperties, icon: '🏘️' },
+      { title: 'إعلانات للبيع', value: saleProperties, icon: '🏠' },
+      { title: 'إعلانات للإيجار', value: rentProperties, icon: '🔑' },
+      { title: 'الإعلانات المتاحة', value: availableProperties, icon: '✅' },
+      { title: 'إجمالي المشاهدات', value: totalViews, icon: '👁️' }
+    ].map((item, index) => (
+      <div className="diyar-stat-card" key={index}>
+        <div className="diyar-stat-icon">{item.icon}</div>
+        <div className="diyar-stat-value">
+          {item.value.toLocaleString('ar-EG')}
+        </div>
+        <div className="diyar-stat-title">{item.title}</div>
+      </div>
+    ))}
+  </div>
+</div>
 {showAdminPanel && isAdmin && (
   <section style={{
     background: '#211f1b',
@@ -1754,6 +1809,7 @@ setShowAddForm(true)
 
    <form onSubmit={async e => {
   e.preventDefault()
+  console.count('DIYAR PUBLISH')
 
   if (isSubmittingRef.current) return
 
@@ -1784,11 +1840,81 @@ if (
 
 const files = data.getAll('images').filter(file => file.size > 0)
 
-const images = previewImages.length
+const currentImages = previewImages.length
   ? previewImages
   : (files.length
       ? await readImages(files)
       : (editingProperty?.images || (editingProperty?.image ? [editingProperty.image] : [])))
+
+const images = await Promise.all(
+  currentImages.map(async (img) => {
+    if (typeof img !== 'string' || !img.startsWith('data:image/')) {
+      return img
+    }
+
+    const blob = await dataUrlToBlob(img)
+    const uploaded = await uploadPropertyImages([blob], user.id)
+    return uploaded[0]
+  })
+)
+      let videoUrl = removeExistingVideo
+  ? null
+  : (editingProperty?.video_url || null)
+
+if (selectedVideo) {
+  const safeFileName = selectedVideo.name.replace(/[^a-zA-Z0-9._-]/g, '-')
+  const videoPath = `${user.id}/${Date.now()}-${safeFileName}`
+
+  const { data: { session }, error: sessionError } =
+    await supabase.auth.getSession()
+
+  if (sessionError || !session) {
+    alert('انتهت جلسة تسجيل الدخول، سجل دخولك مرة أخرى')
+    return
+  }
+
+  setVideoUploadProgress(0)
+
+  await new Promise((resolve, reject) => {
+    const upload = new tus.Upload(selectedVideo, {
+      endpoint: `${supabaseUrl}/storage/v1/upload/resumable`,
+      headers: {
+        authorization: `Bearer ${session.access_token}`,
+        apikey: supabaseKey
+      },
+      metadata: {
+        bucketName: 'property-videos',
+        objectName: videoPath,
+        contentType: selectedVideo.type,
+        cacheControl: '3600'
+      },
+      chunkSize: 6 * 1024 * 1024,
+      retryDelays: [0, 3000, 5000, 10000],
+
+      onError(error) {
+        reject(error)
+      },
+
+      onProgress(bytesUploaded, bytesTotal) {
+        setVideoUploadProgress(
+          Math.round((bytesUploaded / bytesTotal) * 100)
+        )
+      },
+
+      onSuccess() {
+        resolve()
+      }
+    })
+
+    upload.start()
+  })
+
+  const { data: publicVideo } = supabase.storage
+    .from('property-videos')
+    .getPublicUrl(videoPath)
+
+  videoUrl = publicVideo.publicUrl
+}
    const property = {
   id: editingProperty ? editingProperty.id : Date.now(),
   user_id: user.id,
@@ -1818,6 +1944,7 @@ land_ownership: data.get('land_ownership') || null,
   status: data.get('status'),
   images,
   image: images[0] || 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1000',
+  video_url: videoUrl,
   description: data.get('description'),
   extra: 'عقار جديد',
 is_featured: data.get('featuredDays') === 'keep'
@@ -1830,6 +1957,7 @@ featured_until: data.get('featuredDays') === 'keep'
     ? new Date(Date.now() + Number(data.get('featuredDays')) * 24 * 60 * 60 * 1000).toISOString()
     : null,
 }
+
 
 
 if (editingProperty) {
@@ -1846,21 +1974,24 @@ if (editingProperty) {
       latitude: property.latitude,
       longitude: property.longitude,
       price: property.price,
-area: property.area,
-land_area_unit: property.land_area_unit,
-land_frontage: property.land_frontage,
-land_level: property.land_level,
-land_facilities: property.land_facilities,
-land_ownership: property.land_ownership,
-rooms: property.rooms,
+      area: property.area,
+      land_area_unit: property.land_area_unit,
+      land_frontage: property.land_frontage,
+      land_level: property.land_level,
+      land_facilities: property.land_facilities,
+      land_ownership: property.land_ownership,
+      rooms: property.rooms,
       whatsapp: property.whatsapp,
       purpose: property.purpose,
       status: property.status,
       is_featured: property.is_featured,
       featured_until: property.featured_until,
       description: property.description,
-      images: JSON.stringify(images)
+      images: JSON.stringify(images),
+      video_url: property.video_url
     })
+    .eq('id', editingProperty.id)
+
     .eq('id', editingProperty.id)
 
   if (!isAdmin) {
@@ -1930,8 +2061,9 @@ rooms: property.rooms,
       status: property.status,
       is_featured: property.is_featured,
       featured_until: property.featured_until,
-      description: property.description,
-      images: JSON.stringify(images)
+  description: property.description,
+images: JSON.stringify(images),
+video_url: property.video_url
     })
     .select()
     .single()
@@ -1965,14 +2097,18 @@ rooms: property.rooms,
   },
   ...prev
 ])
-}
-      setShowAddForm(false)
-      setPreviewImages([])
-      e.currentTarget.reset()
+}    setShowAddForm(false)
+    setPreviewImages([])
+    setSelectedVideo(null)
+    setRemoveExistingVideo(false)
+    document.querySelector('.add-form form')?.reset()
+   } catch (error) {
+  console.error('تفاصيل خطأ حفظ الإعلان:', error?.stack || error)
 
-    } catch (error) {
-      console.error('خطأ أثناء حفظ الإعلان:', error)
-      alert('حدث خطأ أثناء حفظ الإعلان: ' + error.message)
+  alert(
+    'تفاصيل الخطأ:\n' +
+    (error?.stack || error?.message || String(error))
+  )
 
     } finally {
       isSubmittingRef.current = false
@@ -2038,128 +2174,6 @@ rooms: property.rooms,
   onChange={(e) => setFormAddress(e.target.value)}
 />
 
-<div style={{
-  margin: '20px 0',
-  textAlign: 'right',
-  display: 'block',
-  width: '100%',
-  minHeight: '350px',
-  position: 'relative',
-  zIndex: 1
-}}>
- 
-<div style={{
-  display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  flexWrap: 'wrap',
-  gap: '10px'
-}}>
-  <h3 style={{ color: '#d5ad55' }}>
-    📍 حدد موقع العقار على الخريطة
-  </h3>
-
-  <button
-    type="button"
-    onClick={() => {
-      if (!navigator.geolocation) {
-        alert('المتصفح لا يدعم تحديد الموقع')
-        return
-      }
-
-      navigator.geolocation.getCurrentPosition(
-       async (position) => {
-  const latitude = position.coords.latitude
-  const longitude = position.coords.longitude
-
-  setSelectedCoordinates([latitude, longitude])
-
-  await fillAddressFromCoordinates(latitude, longitude)
-
-  alert('تم تحديد الموقع وتحديث بيانات العنوان ✓')
-},
-       (error) => {
-  alert(
-    'خطأ تحديد الموقع: ' +
-    error.code +
-    '\n' +
-    error.message
-  )
-},
-        {
-  enableHighAccuracy: false,
-  timeout: 30000,
-  maximumAge: 60000
-}
-      )
-    }}
-    style={{
-      background: '#c9a24b',
-      color: '#17130b',
-      padding: '10px 15px',
-      border: 'none',
-      borderRadius: '8px',
-      cursor: 'pointer',
-      fontWeight: 'bold'
-    }}
-  >
-    📍 تحديد موقعي تلقائيًا
-  </button>
-</div>
-
-
-  <p style={{ color: '#ccc', fontSize: '14px' }}>
-    اضغط على مكان العقار في الخريطة لتحديد موقعه.
-  </p>
-
-  <MapContainer
-    center={
-      selectedCoordinates ||
-      (editingProperty?.latitude != null && editingProperty?.longitude != null
-        ? [
-            Number(editingProperty.latitude),
-            Number(editingProperty.longitude)
-          ]
-        : [26.8206, 30.8025])
-    }
-    zoom={
-      selectedCoordinates || editingProperty?.latitude != null ? 14 : 5
-    }
-    style={{
-      height: '300px',
-      width: '100%',
-      borderRadius: '12px',
-      border: '2px solid #c9a24b'
-    }}
-  >
-    <TileLayer
-  attribution='Tiles &copy; Esri'
-  url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
-/>
-
-    <LocationPicker
-      position={
-        selectedCoordinates ||
-        (editingProperty?.latitude != null && editingProperty?.longitude != null
-          ? [
-              Number(editingProperty.latitude),
-              Number(editingProperty.longitude)
-            ]
-          : null)
-      }
-     onSelect={async (coordinates) => {
-  setSelectedCoordinates(coordinates)
-  await fillAddressFromCoordinates(coordinates[0], coordinates[1])
-}}
-    />
-  </MapContainer>
-
-  {selectedCoordinates && (
-    <p style={{ color: '#d5ad55', fontSize: '13px' }}>
-      تم تحديد موقع العقار على الخريطة ✓
-    </p>
-  )}
-</div>
 <label>نوع الإعلان</label>
 <select
   name="property_type"
@@ -2355,6 +2369,45 @@ rooms: property.rooms,
 ))}
   </div>
 )}
+<label className="upload-label" style={{ marginTop: '15px' }}>
+  🎥 أضف فيديو للإعلان (اختياري)
+  <input
+    type="file"
+    accept="video/mp4,video/webm,video/quicktime"
+    onChange={(e) => {
+      const file = e.target.files?.[0]
+      if (!file) return
+
+      if (file.size > 50 * 1024 * 1024) {
+        alert('حجم الفيديو يجب ألا يتجاوز 50 ميجابايت')
+        e.target.value = ''
+        setSelectedVideo(null)
+        return
+      }
+
+      if (!file.type.startsWith('video/')) {
+        alert('من فضلك اختر ملف فيديو صحيح')
+        e.target.value = ''
+        return
+      }
+
+      setSelectedVideo(file)
+      setRemoveExistingVideo(false)
+    }}
+  />
+</label>
+
+{selectedVideo && (
+  <div style={{ margin: '10px 0', color: '#d5ad55' }}>
+    تم اختيار الفيديو: {selectedVideo.name}
+    <button
+      type="button"
+      onClick={() => setSelectedVideo(null)}
+    >
+      إلغاء الفيديو
+    </button>
+  </div>
+)}
       <textarea
   name="description"
   placeholder="وصف العقار"
@@ -2363,7 +2416,9 @@ rooms: property.rooms,
 
     <button type="submit" disabled={isSubmitting}>
   {isSubmitting
-    ? '⏳ جاري النشر...'
+    ? selectedVideo
+      ? `🎥 جاري رفع الفيديو... ${videoUploadProgress}%`
+      : '⏳ جاري النشر...'
     : editingProperty
       ? 'حفظ التعديلات'
       : formPropertyType.startsWith('أرض')
@@ -2375,8 +2430,10 @@ rooms: property.rooms,
   onClick={() => {
     setShowAddForm(false)
     setPreviewImages([])
+    setSelectedVideo(null)
+    setRemoveExistingVideo(false)
     setEditingProperty(null)
-  }}
+}}
 >
   إلغاء
 </button>
@@ -2599,26 +2656,40 @@ rooms: property.rooms,
 
         <div className="map-layout">
           <div className="egypt-map">
-            <svg viewBox="0 0 300 390" role="img"
-              aria-label="رسم توضيحي لخريطة مصر">
-              <path d="M48 25 L205 25 L211 65 L245 90 L220 125 L234 170 L215 220 L205 275 L180 350 L125 360 L95 310 L80 250 L62 200 L45 150 L30 95 Z"
-                fill="#25231e" stroke="#c9a24b" strokeWidth="3"/>
-              <path d="M205 25 L260 45 L245 90 L211 65 Z"
-                fill="#3c3321" stroke="#c9a24b" strokeWidth="2"/>
-              <g fill="#d6b45d" fontSize="12" textAnchor="middle">
-                <text x="130" y="55">الدلتا</text>
-                <text x="130" y="135">القاهرة</text>
-                <text x="130" y="205">الصعيد</text>
-                <text x="145" y="310">جنوب مصر</text>
-                <text x="237" y="115">سيناء</text>
-              </g>
-              <g fill="#e4c36f">
-                <circle cx="130" cy="120" r="5"/>
-                <circle cx="119" cy="65" r="4"/>
-                <circle cx="145" cy="225" r="4"/>
-                <circle cx="235" cy="110" r="4"/>
-              </g>
-            </svg>
+     
+
+
+<div style={{
+  position: 'relative',
+  width: '100%',
+  maxWidth: '360px',
+  margin: '0 auto'
+}}>
+  <img
+    src="/egypt-map.png"
+    alt="خريطة مصر"
+    style={{
+      display: 'block',
+      width: '100%',
+      height: 'auto'
+    }}
+  />
+</div>
+  
+
+  <div style={{
+    position: 'absolute',
+    top: '22%',
+    left: '54%',
+    color: '#f0ce78',
+    fontWeight: 'bold',
+    fontSize: '14px'
+  }}>
+    القاهرة
+  </div>
+
+  
+
             <span>مصر - خريطة توضيحية</span>
           </div>
 
@@ -2823,7 +2894,45 @@ rooms: property.rooms,
 )}
 
 
-<div className="property-grid">
+<div style={{
+  display: 'flex',
+  gap: '10px',
+  margin: '15px 0',
+  flexWrap: 'wrap'
+}}>
+  <button
+    type="button"
+    onClick={() => setShowPropertiesMap(false)}
+    style={{
+      background: !showPropertiesMap ? '#c9a24b' : '#222',
+      color: !showPropertiesMap ? '#17130b' : '#c9a24b',
+      border: '1px solid #c9a24b',
+      padding: '10px 18px',
+      borderRadius: '8px',
+      cursor: 'pointer'
+    }}
+  >
+    عرض الإعلانات
+  </button>
+
+  <button
+    type="button"
+    onClick={() => setShowPropertiesMap(true)}
+    style={{
+      background: showPropertiesMap ? '#c9a24b' : '#222',
+      color: showPropertiesMap ? '#17130b' : '#c9a24b',
+      border: '1px solid #c9a24b',
+      padding: '10px 18px',
+      borderRadius: '8px',
+      cursor: 'pointer'
+    }}
+  >
+    عرض الخريطة
+  </button>
+</div>
+
+{!showPropertiesMap && (
+  <div className="property-grid">
 
         {sortedProperties.map(p => (
             <article
@@ -3034,6 +3143,81 @@ onClick={(e) => {
 </article>
 ))}
 </div>
+)}
+
+{showPropertiesMap && (
+  <div style={{
+    width: '100%',
+    height: '600px',
+    margin: '20px 0',
+    border: '2px solid #c9a24b',
+    borderRadius: '14px',
+    overflow: 'hidden'
+  }}>
+    <MapContainer
+      center={[26.8206, 30.8025]}
+      zoom={6}
+      style={{ width: '100%', height: '100%' }}
+    >
+      <TileLayer
+        attribution='&copy; OpenStreetMap'
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+      />
+
+      {mapProperties.map(p => {
+  const price = Number(p.price) || 0
+
+  const priceLabel = price.toLocaleString('en-US') + ' ج'
+
+  const priceIcon = L.divIcon({
+    className: 'diyar-price-marker',
+    html: `
+      <div style="
+        background:#211f1b;
+        color:#d5ad55;
+        border:2px solid #c9a24b;
+        border-radius:8px;
+        padding:6px 10px;
+        font-weight:bold;
+        font-size:13px;
+        white-space:nowrap;
+        box-shadow:0 3px 8px #0008;
+        text-align:center;
+      ">${priceLabel}</div>
+    `,
+    iconSize: [90, 34],
+    iconAnchor: [45, 17]
+  })
+
+  return (
+    <Marker
+      key={p.id}
+      position={[Number(p.latitude), Number(p.longitude)]}
+      icon={priceIcon}
+      eventHandlers={{
+        click: () => {
+          setActiveProperty(p)
+          setActiveImageIndex(0)
+        }
+      }}
+    />
+  )
+})}
+       
+    </MapContainer>
+
+    {mapProperties.length === 0 && (
+      <p style={{
+        color: '#c9a24b',
+        textAlign: 'center',
+        padding: '12px'
+      }}>
+        لا توجد إعلانات بإحداثيات على الخريطة حاليًا.
+      </p>
+    )}
+  </div>
+)}
+
       </section>
         
 {activeProperty && (
@@ -3253,6 +3437,55 @@ onClick={(e) => {
                 </>
               )}
             </div>
+
+            {/* فيديو الإعلان */}
+            {activeProperty.video_url && (
+              <div style={{
+                position: 'relative',
+                marginTop: '16px',
+                borderRadius: '14px',
+                overflow: 'hidden',
+                border: '1px solid #80652f',
+                background: '#000'
+              }}>
+                <video
+                  src={activeProperty.video_url}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  style={{
+                    width: '100%',
+                    maxHeight: '450px',
+                    display: 'block'
+                  }}
+                />
+
+                {/* شعار ديار الشفاف */}
+                <div style={{
+                  position: 'absolute',
+                  right: '12px',
+                  bottom: '48px',
+                  opacity: 0.55,
+                  pointerEvents: 'none',
+                  background: 'rgba(20,18,14,0.25)',
+                  padding: '4px 8px',
+                  borderRadius: '7px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '5px'
+                }}>
+                  <span style={{
+                    color: '#d5ad55',
+                    fontWeight: '900'
+                  }}>د</span>
+                  <span style={{
+                    color: '#fff',
+                    fontSize: '12px',
+                    fontWeight: '800'
+                  }}>ديار DIYAR</span>
+                </div>
+              </div>
+            )}
 
             {/* العنوان والسعر */}
             <div style={{
@@ -3856,3 +4089,4 @@ boxShadow: '0 6px 20px rgba(0,0,0,0.25)'
 }
 
 export default App
+
