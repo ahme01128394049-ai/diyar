@@ -1405,7 +1405,7 @@ useEffect(() => {
 </div>
 )}  <header className="navbar">
         <a className="brand" href="#home">
-          <span className="brand-icon">د</span>
+          <img className="brand-icon" src="/diyar-capital-logo.png" alt="ديار العاصمة" />
           <span><strong>ديار العاصمة</strong><small>DIYAR CAPITAL</small></span>
         </a>
         <nav>
@@ -4101,6 +4101,7 @@ boxShadow: '0 6px 20px rgba(0,0,0,0.25)'
 }
 
 export default App
+
 
 
 
