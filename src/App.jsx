@@ -1406,7 +1406,7 @@ useEffect(() => {
 )}  <header className="navbar">
         <a className="brand" href="#home">
           <span className="brand-icon">د</span>
-          <span><strong>ديار</strong><small>DIYAR</small></span>
+          <span><strong>ديار العاصمة</strong><small>DIYAR CAPITAL</small></span>
         </a>
         <nav>
           <a
@@ -2635,7 +2635,7 @@ video_url: property.video_url
   </div>
 
   <div className="hero-slogan">
-    ديارك.. في مكانه الصح
+    عقارك يبدأ من هنا
   </div>
 </div>
         
@@ -3306,7 +3306,7 @@ onClick={(e) => {
                 color: '#d5ad55',
                 fontSize: '21px'
               }}>
-                ديار DIYAR
+                ديار العاصمة DIYAR CAPITAL
               </strong>
 
               <button
@@ -3494,7 +3494,7 @@ onClick={(e) => {
                     color: '#fff',
                     fontSize: '12px',
                     fontWeight: '800'
-                  }}>ديار DIYAR</span>
+                  }}>ديار العاصمة DIYAR CAPITAL</span>
                 </div>
               </div>
             )}
@@ -4073,7 +4073,7 @@ boxShadow: '0 6px 20px rgba(0,0,0,0.25)'
               marginTop: '25px',
               fontWeight: 'bold'
             }}>
-              ديار DIYAR - ديارك.. في مكانه الصح
+              ديار العاصمة DIYAR CAPITAL - عقارك يبدأ من هنا
             </p>
           </>
         )
@@ -4086,13 +4086,13 @@ boxShadow: '0 6px 20px rgba(0,0,0,0.25)'
       
 <footer className="diyar-footer">
   <div className="footer-brand">
-    <strong>ديار <span>DIYAR</span></strong>
-    <p>ديارك.. في مكانه الصح</p>
+    <strong>ديار العاصمة <span>DIYAR CAPITAL</span></strong>
+    <p>عقارك يبدأ من هنا</p>
   </div>
   <div className="footer-divider"></div>
   <div className="footer-bottom">
     <span>منصة العقارات المصرية</span>
-    <small>© 2027 DIYAR - مصر</small>
+    <small>© 2027 DIYAR CAPITAL - مصر</small>
   </div>
 </footer>
 
@@ -4101,4 +4101,6 @@ boxShadow: '0 6px 20px rgba(0,0,0,0.25)'
 }
 
 export default App
+
+
 
