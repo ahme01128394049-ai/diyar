@@ -158,6 +158,11 @@ function LocationPicker({ position, onSelect }) {
 function App() {
   const isSubmittingRef = useRef(false)
 const [isSubmitting, setIsSubmitting] = useState(false)
+const [officeName, setOfficeName] = useState('')
+const [officePhone, setOfficePhone] = useState('')
+const [officeAddress, setOfficeAddress] = useState('')
+const [officeRequest, setOfficeRequest] = useState(null)
+const [submittingOffice, setSubmittingOffice] = useState(false)
  const [user, setUser] = useState(null)
  const [isAdmin, setIsAdmin] = useState(false)
 const [showAdminPanel, setShowAdminPanel] = useState(false)
@@ -165,6 +170,10 @@ const [adminSearch, setAdminSearch] = useState('')
 const [adminActivity, setAdminActivity] = useState([])
 const [showAdminActivity, setShowAdminActivity] = useState(false)
 const [loadingAdminActivity, setLoadingAdminActivity] = useState(false)
+const [officeRequests, setOfficeRequests] = useState([])
+const [loadingOfficeRequests, setLoadingOfficeRequests] = useState(false)
+const [showOfficeRequests, setShowOfficeRequests] = useState(false)
+const [processingOfficeRequest, setProcessingOfficeRequest] = useState(null)
 const checkAdmin = async (currentUser) => {
   if (!currentUser) {
     setIsAdmin(false)
@@ -233,6 +242,49 @@ useEffect(() => {
 
   return () => subscription.unsubscribe()
 }, [])
+
+useEffect(() => {
+  let cancelled = false
+
+  const loadOfficeRequest = async () => {
+    if (!user) {
+      setOfficeRequest(null)
+      setOfficeName('')
+      setOfficePhone('')
+      setOfficeAddress('')
+      return
+    }
+
+    const { data, error } = await supabase
+      .from('office_requests')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+
+    if (cancelled) return
+
+    if (error) {
+      console.error('خطأ تحميل طلب المكتب:', error.message)
+      return
+    }
+
+    setOfficeRequest(data || null)
+
+    if (data) {
+      setOfficeName(data.office_name || '')
+      setOfficePhone(data.phone || '')
+      setOfficeAddress(data.address || '')
+    }
+  }
+
+  loadOfficeRequest()
+
+  return () => {
+    cancelled = true
+  }
+}, [user?.id])
 const [showFavorites, setShowFavorites] = useState(false)
 const [showMyProperties, setShowMyProperties] = useState(false)
 const clearFilters = () => {
@@ -878,6 +930,59 @@ const loadAdminActivity = async () => {
 }
 
 
+const loadOfficeRequests = async () => {
+  if (!isAdmin) return
+
+  setLoadingOfficeRequests(true)
+
+  const { data, error } = await supabase
+    .from('office_requests')
+    .select('*')
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    alert('تعذر تحميل طلبات المكاتب: ' + error.message)
+    setLoadingOfficeRequests(false)
+    return
+  }
+
+  setOfficeRequests(data || [])
+  setLoadingOfficeRequests(false)
+}
+
+const reviewOfficeRequest = async (request, nextStatus) => {
+  if (!isAdmin) return
+  if (!['approved', 'rejected'].includes(nextStatus)) return
+
+  const message = nextStatus === 'approved'
+    ? 'هل تريد الموافقة على طلب هذا المكتب؟'
+    : 'هل تريد رفض طلب هذا المكتب؟'
+
+  if (!window.confirm(message)) return
+
+  setProcessingOfficeRequest(request.id)
+
+  const { data, error } = await supabase
+    .from('office_requests')
+    .update({
+      status: nextStatus,
+      reviewed_at: new Date().toISOString()
+    })
+    .eq('id', request.id)
+    .select()
+    .single()
+
+  if (error) {
+    alert('تعذر تحديث الطلب: ' + error.message)
+  } else {
+    setOfficeRequests(prev =>
+      prev.map(item => item.id === request.id ? data : item)
+    )
+    alert(nextStatus === 'approved' ? 'تمت الموافقة على الطلب' : 'تم رفض الطلب')
+  }
+
+  setProcessingOfficeRequest(null)
+}
 const adminDeleteProperty = async (property) => {
   if (!isAdmin) return
 
@@ -1364,6 +1469,65 @@ useEffect(() => {
   حفظ كلمة المرور
 </button>
 
+<div style={{ background: '#211f1b', border: '1px solid #D4AF37', borderRadius: '12px', padding: '15px', marginBottom: '18px' }}>
+  <h3 style={{ color: '#D4AF37' }}>طلب تحويل الحساب إلى مكتب عقاري</h3>
+
+  {officeRequest?.status === 'pending' ? (
+    <p style={{ color: '#f0c75e' }}>طلبك قيد المراجعة</p>
+  ) : officeRequest?.status === 'approved' ? (
+    <p style={{ color: '#65d69a' }}>تمت الموافقة على حساب المكتب</p>
+  ) : (
+    <>
+      {officeRequest?.status === 'rejected' && (
+        <p style={{ color: '#ff8888' }}>تم رفض الطلب السابق. يمكنك إرسال طلب جديد. {officeRequest.admin_note}</p>
+      )}
+
+      <input value={officeName} onChange={e => setOfficeName(e.target.value)} placeholder="اسم المكتب" style={{ width: '100%', padding: '12px', marginBottom: '10px', boxSizing: 'border-box' }} />
+
+      <input value={officePhone} onChange={e => setOfficePhone(e.target.value)} placeholder="رقم الهاتف" type="tel" style={{ width: '100%', padding: '12px', marginBottom: '10px', boxSizing: 'border-box' }} />
+
+      <input value={officeAddress} onChange={e => setOfficeAddress(e.target.value)} placeholder="عنوان المكتب" style={{ width: '100%', padding: '12px', marginBottom: '10px', boxSizing: 'border-box' }} />
+
+      <button
+        disabled={submittingOffice}
+        onClick={async () => {
+          if (!officeName.trim() || !officePhone.trim() || !officeAddress.trim()) {
+            alert('أكمل جميع بيانات المكتب')
+            return
+          }
+
+          setSubmittingOffice(true)
+
+          try {
+            const { data, error } = await supabase
+              .from('office_requests')
+              .insert({
+                user_id: user.id,
+                office_name: officeName.trim(),
+                phone: officePhone.trim(),
+                address: officeAddress.trim()
+              })
+              .select()
+              .single()
+
+            if (error) {
+              alert('تعذر إرسال الطلب: ' + error.message)
+              return
+            }
+
+            setOfficeRequest(data)
+            alert('تم إرسال طلب المكتب بنجاح')
+          } finally {
+            setSubmittingOffice(false)
+          }
+        }}
+        style={{ width: '100%', padding: '12px', background: '#D4AF37', color: '#000', border: 'none', borderRadius: '8px', fontWeight: 'bold' }}
+      >
+        {submittingOffice ? 'جارٍ الإرسال...' : 'إرسال طلب المكتب'}
+      </button>
+    </>
+  )}
+</div>
 <button
   onClick={() => {
     setShowAccountSettings(false)
@@ -1649,7 +1813,82 @@ setShowAddForm(true)
   📋 سجل العمليات
 </button>
 
-    <input
+<button
+  type="button"
+  className="add-button"
+  style={{ marginRight: '10px', background: '#302b20', color: '#d5ad55' }}
+  onClick={() => {
+    setShowOfficeRequests(!showOfficeRequests)
+    if (!showOfficeRequests) loadOfficeRequests()
+  }}
+>
+  🏢 طلبات المكاتب
+</button>
+
+{showOfficeRequests && (
+  <div style={{
+    background: '#211f1b',
+    border: '1px solid #c9a24b',
+    borderRadius: '12px',
+    padding: '16px',
+    margin: '15px 0'
+  }}>
+    <h3 style={{ color: '#d5ad55' }}>🏢 طلبات تحويل الحساب إلى مكتب عقاري</h3>
+
+    {loadingOfficeRequests ? (
+      <p>جارٍ تحميل الطلبات...</p>
+    ) : officeRequests.length === 0 ? (
+      <p>لا توجد طلبات مكاتب حتى الآن.</p>
+    ) : (
+      officeRequests.map(request => (
+        <div key={request.id} style={{
+          background: '#302b20',
+          padding: '14px',
+          borderRadius: '10px',
+          marginTop: '12px'
+        }}>
+          <h4 style={{ color: '#d5ad55' }}>{request.office_name}</h4>
+          <p>📞 الهاتف: {request.phone}</p>
+          <p>📍 العنوان: {request.address}</p>
+          <p>📅 تاريخ الطلب: {new Date(request.created_at).toLocaleString('ar-EG')}</p>
+          <p>
+            الحالة: {
+              request.status === 'pending' ? '⏳ قيد المراجعة' :
+              request.status === 'approved' ? '✅ تمت الموافقة' :
+              '❌ مرفوض'
+            }
+          </p>
+
+          {request.admin_note && <p>ملاحظة الإدارة: {request.admin_note}</p>}
+
+          {request.status === 'pending' && (
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="add-button"
+                disabled={processingOfficeRequest === request.id}
+                onClick={() => reviewOfficeRequest(request, 'approved')}
+              >
+                ✅ موافقة
+              </button>
+              <button
+                type="button"
+                className="add-button"
+                disabled={processingOfficeRequest === request.id}
+                style={{ background: '#8b1e1e', color: '#fff' }}
+                onClick={() => reviewOfficeRequest(request, 'rejected')}
+              >
+                ❌ رفض
+              </button>
+            </div>
+          )}
+        </div>
+      ))
+    )}
+  </div>
+)}
+
+<input
   type="text"
   placeholder="🔍 ابحث باسم العقار أو المحافظة أو المنطقة..."
   value={adminSearch}
@@ -4101,6 +4340,10 @@ boxShadow: '0 6px 20px rgba(0,0,0,0.25)'
 }
 
 export default App
+
+
+
+
 
 
 
