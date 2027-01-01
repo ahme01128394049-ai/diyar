@@ -19,7 +19,7 @@ const governorates = [
   'الغربية',
   'المنوفية',
   'البحيرة',
-  'كفر الشيخ',
+ 'كفر الشيخ',
   'دمياط',
   'بورسعيد',
   'الإسماعيلية',
@@ -174,6 +174,10 @@ const [officeRequests, setOfficeRequests] = useState([])
 const [loadingOfficeRequests, setLoadingOfficeRequests] = useState(false)
 const [showOfficeRequests, setShowOfficeRequests] = useState(false)
 const [processingOfficeRequest, setProcessingOfficeRequest] = useState(null)
+const [paymentOrders, setPaymentOrders] = useState([])
+const [loadingPaymentOrders, setLoadingPaymentOrders] = useState(false)
+const [showPaymentOrders, setShowPaymentOrders] = useState(false)
+const [processingPaymentOrder, setProcessingPaymentOrder] = useState(null)
 const checkAdmin = async (currentUser) => {
   if (!currentUser) {
     setIsAdmin(false)
@@ -924,12 +928,6 @@ const loadAdminActivity = async () => {
     return
   }
 
-  setAdminActivity(data || [])
-  setLoadingAdminActivity(false)
-  setShowAdminActivity(true)
-}
-
-
 const loadOfficeRequests = async () => {
   if (!isAdmin) return
 
@@ -982,6 +980,94 @@ const reviewOfficeRequest = async (request, nextStatus) => {
   }
 
   setProcessingOfficeRequest(null)
+}
+const loadPaymentOrders = async () => {
+  if (!isAdmin) return
+
+  setLoadingPaymentOrders(true)
+
+  const { data, error } = await supabase
+    .from('payment_orders')
+    .select('*')
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    alert('تعذر تحميل عمليات الدفع: ' + error.message)
+    setLoadingPaymentOrders(false)
+    return
+  }
+
+  const ordersWithProofs = await Promise.all(
+    (data || []).map(async (order) => {
+      if (!order.proof_image_url) return order
+
+      const { data: signedData, error: signedError } =
+        await supabase.storage
+          .from('payment-proofs')
+          .createSignedUrl(order.proof_image_url, 60 * 60)
+
+      if (signedError) {
+        console.error('تعذر فتح صورة الإثبات:', signedError)
+        return order
+      }
+
+      return {
+        ...order,
+        proof_signed_url: signedData?.signedUrl || null
+      }
+    })
+  )
+
+  setPaymentOrders(ordersWithProofs)
+  setLoadingPaymentOrders(false)
+  setShowPaymentOrders(true)
+}
+
+
+  setPaymentOrders(data || [])
+  setLoadingPaymentOrders(false)
+  setShowPaymentOrders(true)
+}
+const reviewPaymentOrder = async (order, nextStatus) => {
+  if (!isAdmin) return
+  if (!['paid', 'failed'].includes(nextStatus)) return
+
+  const message = nextStatus === 'paid'
+    ? 'هل تأكدت من وصول المبلغ وتريد قبول الدفع؟'
+    : 'هل تريد رفض عملية الدفع؟'
+
+  if (!window.confirm(message)) return
+
+  const adminNote = window.prompt('اكتب ملاحظة (اختياري):')
+  if (adminNote === null) return
+
+  setProcessingPaymentOrder(order.id)
+
+  const { data, error } = await supabase
+    .from('payment_orders')
+    .update({
+      status: nextStatus,
+      admin_note: adminNote,
+      reviewed_at: new Date().toISOString(),
+      reviewed_by: user.id,
+      paid_at: nextStatus === 'paid'
+        ? new Date().toISOString()
+        : null
+    })
+    .eq('id', order.id)
+    .select()
+    .single()
+
+  if (error) {
+    alert('تعذر تحديث عملية الدفع: ' + error.message)
+  } else {
+    setPaymentOrders(prev =>
+      prev.map(item => item.id === order.id ? data : item)
+    )
+    alert(nextStatus === 'paid' ? 'تم قبول الدفع' : 'تم رفض الدفع')
+  }
+
+  setProcessingPaymentOrder(null)
 }
 const adminDeleteProperty = async (property) => {
   if (!isAdmin) return
@@ -1824,7 +1910,17 @@ setShowAddForm(true)
 >
   🏢 طلبات المكاتب
 </button>
-
+<button
+  type="button"
+  className="add-button"
+  style={{ marginRight: '10px', background: '#302b20', color: '#d5ad55' }}
+  onClick={() => {
+    setShowPaymentOrders(!showPaymentOrders)
+    if (!showPaymentOrders) loadPaymentOrders()
+  }}
+>
+  💳 عمليات الدفع
+</button>
 {showOfficeRequests && (
   <div style={{
     background: '#211f1b',
@@ -1888,6 +1984,46 @@ setShowAddForm(true)
   </div>
 )}
 
+{showPaymentOrders && (
+  <div style={{
+    background: '#211f1b',
+    border: '1px solid #c9a24b',
+    borderRadius: '12px',
+    padding: '16px',
+    margin: '15px 0'
+  }}>
+    <h3 style={{ color: '#d5ad55' }}>💳 عمليات الدفع</h3>
+
+    {loadingPaymentOrders ? (
+      <p>جارٍ تحميل عمليات الدفع...</p>
+    ) : paymentOrders.length === 0 ? (
+      <p>لا توجد عمليات دفع حتى الآن.</p>
+    ) : (
+      paymentOrders.map(order => (
+        <div key={order.id} style={{
+          background: '#302b20',
+          padding: '14px',
+          borderRadius: '10px',
+          marginTop: '12px'
+        }}>
+          <p>رقم العملية: {order.id}</p>
+          <p>الخدمة: {order.service_type || 'غير محددة'}</p>
+          <p>المبلغ: {Number(order.amount_piasters || 0) / 100} جنيه</p>
+          <p>رقم مرجع التحويل: {order.transfer_reference || 'غير موجود'}</p>
+          <p>تاريخ الطلب: {new Date(order.created_at).toLocaleString('ar-EG')}</p>
+          <p>
+            الحالة: {
+              order.status === 'pending' ? '⏳ قيد المراجعة' :
+              order.status === 'paid' ? '✅ مدفوع' :
+              '❌ مرفوض'
+            }
+          </p>
+          {order.admin_note && <p>ملاحظة الإدارة: {order.admin_note}</p>}
+        </div>
+      ))
+    )}
+  </div>
+)}
 <input
   type="text"
   placeholder="🔍 ابحث باسم العقار أو المحافظة أو المنطقة..."
